@@ -1,5 +1,14 @@
 import { Suspense } from 'react';
 
+import {
+  HOT_SECTION_CONFIGS,
+  HotSectionKey,
+  MOVIESQUARE_YEARS,
+  MovieSquareInitialData,
+  MoviesquareTab,
+} from '@/lib/moviesquare.types';
+import { loadInitialMoviesquareData } from '@/lib/server/moviesquare.server';
+
 import MoviesquarePageClient from './MoviesquarePageClient';
 
 export const metadata = {
@@ -27,8 +36,60 @@ export const metadata = {
 };
 
 export const runtime = 'edge';
+export const dynamic = 'force-dynamic';
 
-export default function MoviesquarePage() {
+interface MoviesquarePageProps {
+  searchParams?: {
+    tab?: string | string[];
+    year?: string | string[];
+    section?: string | string[];
+  };
+}
+
+function getSingleParam(value?: string | string[]): string | null {
+  if (Array.isArray(value)) return value[0] ?? null;
+  return typeof value === 'string' ? value : null;
+}
+
+function resolveInitialTab(value: string | null): MoviesquareTab {
+  if (value === 'records') return 'records';
+  return value === 'hot' ? 'hot' : 'boxoffice';
+}
+
+function resolveInitialYear(value: string | null): string {
+  if (!value) return '2026';
+  return MOVIESQUARE_YEARS.includes(value) ? value : '2026';
+}
+
+function resolveInitialHotSection(value: string | null): HotSectionKey {
+  return HOT_SECTION_CONFIGS.some((section) => section.key === value)
+    ? (value as HotSectionKey)
+    : 'nowplaying';
+}
+
+export default async function MoviesquarePage({
+  searchParams,
+}: MoviesquarePageProps) {
+  const initialTab = resolveInitialTab(getSingleParam(searchParams?.tab));
+  const initialYear = resolveInitialYear(getSingleParam(searchParams?.year));
+  const initialHotSection = resolveInitialHotSection(
+    getSingleParam(searchParams?.section)
+  );
+
+  const loaded = await loadInitialMoviesquareData({
+    tab: initialTab,
+    year: initialYear,
+  });
+
+  const initialData: MovieSquareInitialData = {
+    today: loaded.today,
+    initialTab,
+    initialYear,
+    initialHotSection,
+    boxOfficeEntry: loaded.boxOfficeEntry,
+    hotEntries: loaded.hotEntries,
+  };
+
   return (
     <Suspense
       fallback={
@@ -37,7 +98,7 @@ export default function MoviesquarePage() {
         </div>
       }
     >
-      <MoviesquarePageClient />
+      <MoviesquarePageClient initialData={initialData} />
     </Suspense>
   );
 }

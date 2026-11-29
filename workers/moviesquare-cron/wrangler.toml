@@ -1,0 +1,10 @@
+name = "moontv-moviesquare-cron"
+main = "src/index.js"
+compatibility_date = "2025-01-01"
+
+[triggers]
+# 每天北京时间 06:00 (UTC 22:00) 和 18:00 (UTC 10:00) 自动触发
+crons = ["0 10,22 * * *"]
+
+[vars]
+TARGET_BASE_URL = "https://moontv-ebr.pages.dev"
