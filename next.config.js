@@ -64,11 +64,60 @@ const nextConfig = {
   },
 };
 
+const defaultRuntimeCaching = require('next-pwa/cache');
+
 const withPWA = require('next-pwa')({
   dest: 'public',
   disable: process.env.NODE_ENV === 'development',
   register: true,
   skipWaiting: true,
+  runtimeCaching: [
+    {
+      // /moviesquare PWA App Shell：手机本地缓存秒出，后台静默刷新 HTML 壳（绝不缓存重定向到登录页的响应）
+      urlPattern: ({ request, url }) =>
+        self.origin === url.origin &&
+        request.mode === 'navigate' &&
+        url.pathname === '/moviesquare',
+      handler: 'StaleWhileRevalidate',
+      options: {
+        cacheName: 'moviesquare-app-shell',
+        matchOptions: {
+          ignoreSearch: true,
+        },
+        expiration: {
+          maxEntries: 8,
+          maxAgeSeconds: 7 * 24 * 60 * 60,
+        },
+        plugins: [
+          {
+            cacheWillUpdate: async ({ response }) => {
+              if (response && response.status === 200 && !response.redirected) {
+                return response;
+              }
+              return null;
+            },
+          },
+        ],
+      },
+    },
+    {
+      // Next.js 带哈希静态 JS/CSS/字体：长期走本地 CacheFirst，消除 PWA 冷启动网络等待
+      urlPattern: ({ url }) =>
+        self.origin === url.origin && url.pathname.startsWith('/_next/static/'),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'next-static-assets',
+        expiration: {
+          maxEntries: 128,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+        },
+        cacheableResponse: {
+          statuses: [200],
+        },
+      },
+    },
+    ...defaultRuntimeCaching,
+  ],
 });
 
 module.exports = withPWA(nextConfig);

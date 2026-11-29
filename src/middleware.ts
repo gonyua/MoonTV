@@ -122,6 +122,12 @@ function shouldSkipAuth(pathname: string): boolean {
     '/favicon.ico',
     '/robots.txt',
     '/manifest.json',
+    '/manifest-moviesquare.json',
+    '/manifest-navs.json',
+    '/sw.js',
+    '/workbox-',
+    '/swe-worker-',
+    '/fallback-',
     '/icons/',
     '/logo.png',
     '/screenshot.png',
@@ -134,6 +140,6 @@ function shouldSkipAuth(pathname: string): boolean {
 // 配置middleware匹配规则
 export const config = {
   matcher: [
-    '/((?!_next/static|_next/image|favicon.ico|login|warning|api/login|api/register|api/logout|api/cron|api/commute|api/server-config|api/moviesquare/refresh).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sw.js|workbox-|swe-worker-|fallback-|manifest|login|warning|api/login|api/register|api/logout|api/cron|api/commute|api/server-config|api/moviesquare/refresh).*)',
   ],
 };

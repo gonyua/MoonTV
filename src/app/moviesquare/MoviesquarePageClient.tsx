@@ -3,7 +3,13 @@
 import { Info, Search, Trash2, X } from 'lucide-react';
 import Image from 'next/image';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  useEffect,
+  useLayoutEffect,
+  useMemo,
+  useRef,
+  useState,
+} from 'react';
 import { flushSync } from 'react-dom';
 
 import {
@@ -25,10 +31,12 @@ import {
   MovieSquareCacheKey,
   MovieSquareDisplayItem,
   MovieSquareDisplayResult,
-  MovieSquareInitialData,
   MoviesquareTab,
 } from '@/lib/moviesquare.types';
 import { DoubanItem } from '@/lib/types';
+
+const useIsomorphicLayoutEffect =
+  typeof window !== 'undefined' ? useLayoutEffect : useEffect;
 
 type MovieSquareRecordType = 'movie' | 'tv';
 
@@ -39,6 +47,7 @@ interface HotSection {
   typeLabel: string;
   list: DoubanItem[];
   loading: boolean;
+  loaded: boolean;
   error: string | null;
 }
 
@@ -180,20 +189,14 @@ function getRankClassName(rank: number) {
   return 'text-gray-400 dark:text-gray-500';
 }
 
-function createInitialHotSections(
-  hotEntries?: Partial<
-    Record<HotSectionKey, MovieSquareCachedRecord<DoubanItem[]>>
-  >
-): HotSection[] {
-  return HOT_SECTION_CONFIGS.map((section) => {
-    const entry = hotEntries?.[section.key];
-    return {
-      ...section,
-      list: entry?.data ?? [],
-      loading: !entry,
-      error: null,
-    };
-  });
+function createInitialHotSections(): HotSection[] {
+  return HOT_SECTION_CONFIGS.map((section) => ({
+    ...section,
+    list: [],
+    loading: false,
+    loaded: false,
+    error: null,
+  }));
 }
 
 function readLocalCache<T>(
@@ -212,10 +215,25 @@ function readLocalCache<T>(
   }
 }
 
+function isNewerCacheEntry<T>(
+  incoming: MovieSquareCachedRecord<T>,
+  existing: MovieSquareCachedRecord<T> | null
+): boolean {
+  if (!existing) return true;
+  if (incoming.dataDate !== existing.dataDate) {
+    return incoming.dataDate > existing.dataDate;
+  }
+  return incoming.updatedAt >= existing.updatedAt;
+}
+
 function writeLocalCache<T>(entry: MovieSquareCachedRecord<T>): void {
   if (typeof window === 'undefined') return;
 
   try {
+    const existing = readLocalCache<T>(entry.cacheKey);
+    if (!isNewerCacheEntry(entry, existing)) {
+      return;
+    }
     localStorage.setItem(
       `${MOVIESQUARE_CACHE_PREFIX}${entry.cacheKey}`,
       JSON.stringify(entry)
@@ -281,64 +299,31 @@ function writeMovieSquareRecord(record: Omit<MovieSquareRecord, 'saveTime'>) {
   return nextRecords;
 }
 
-interface MoviesquarePageClientProps {
-  initialData?: MovieSquareInitialData;
-}
-
-export default function MoviesquarePageClient({
-  initialData,
-}: MoviesquarePageClientProps) {
+export default function MoviesquarePageClient() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const searchInputRef = useRef<HTMLInputElement>(null);
 
-  // 内存缓存：预先填入 SSR 直出的 D1 数据，切换 Tab/年份时 0ms 响应
+  // 内存缓存：配合 localStorage 实现 PWA 冷启动与 Tab/年份 0ms 切换
   const memoryCacheRef = useRef<
     Map<MovieSquareCacheKey, MovieSquareCachedRecord<unknown>>
   >(new Map());
-  const ssrSeededRef = useRef(false);
   const staleRefreshTriggeredRef = useRef<Set<string>>(new Set());
 
-  if (!ssrSeededRef.current) {
-    ssrSeededRef.current = true;
-    if (initialData?.boxOfficeEntry) {
-      memoryCacheRef.current.set(
-        initialData.boxOfficeEntry.cacheKey,
-        initialData.boxOfficeEntry
-      );
-    }
-    if (initialData?.hotEntries) {
-      for (const section of HOT_SECTION_CONFIGS) {
-        const entry = initialData.hotEntries[section.key];
-        if (entry) {
-          memoryCacheRef.current.set(entry.cacheKey, entry);
-        }
-      }
-    }
-  }
-
   const [activeTab, setActiveTab] = useState<MoviesquareTab>(() =>
-    getInitialTab(searchParams.get('tab'), initialData?.initialTab ?? 'boxoffice')
+    getInitialTab(searchParams.get('tab'))
   );
   const [activeHotSectionKey, setActiveHotSectionKey] = useState<HotSectionKey>(
-    () =>
-      getInitialHotSection(
-        searchParams.get('section'),
-        initialData?.initialHotSection ?? 'nowplaying'
-      )
+    () => getInitialHotSection(searchParams.get('section'))
   );
   const [selectedYear, setSelectedYear] = useState(() =>
-    getInitialYear(searchParams.get('year'), initialData?.initialYear ?? '2026')
+    getInitialYear(searchParams.get('year'))
   );
-  const [data, setData] = useState<MovieSquareDisplayResult | null>(
-    () => initialData?.boxOfficeEntry?.data ?? null
-  );
-  const [loading, setLoading] = useState(
-    () => !initialData?.boxOfficeEntry?.data
-  );
+  const [data, setData] = useState<MovieSquareDisplayResult | null>(null);
+  const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [hotSections, setHotSections] = useState<HotSection[]>(() =>
-    createInitialHotSections(initialData?.hotEntries)
+    createInitialHotSections()
   );
   const [records, setRecords] = useState<MovieSquareRecord[]>([]);
   const [isSearchOpen, setIsSearchOpen] = useState(false);
@@ -357,21 +342,9 @@ export default function MoviesquarePageClient({
       : `${selectedYear}年电影票房总榜`;
   }, [selectedYear]);
 
-  // 挂载后将 SSR 带来的当天 D1 数据写入 localStorage，并读取本地操作记录
   useEffect(() => {
-    if (initialData?.boxOfficeEntry) {
-      writeLocalCache(initialData.boxOfficeEntry);
-    }
-    if (initialData?.hotEntries) {
-      for (const section of HOT_SECTION_CONFIGS) {
-        const entry = initialData.hotEntries[section.key];
-        if (entry) {
-          writeLocalCache(entry);
-        }
-      }
-    }
     setRecords(readMovieSquareRecords());
-  }, [initialData]);
+  }, []);
 
   useEffect(() => {
     if (activeTab !== 'records') return;
@@ -414,29 +387,18 @@ export default function MoviesquarePageClient({
   }, [activeHotSectionKey, hotSections]);
 
   useEffect(() => {
-    const tabFromUrl = getInitialTab(
-      searchParams.get('tab'),
-      initialData?.initialTab ?? 'boxoffice'
-    );
+    const tabFromUrl = getInitialTab(searchParams.get('tab'));
     const sectionFromUrl = searchParams.get('section');
-    const yearFromUrl = getInitialYear(
-      searchParams.get('year'),
-      initialData?.initialYear ?? '2026'
-    );
+    const yearFromUrl = getInitialYear(searchParams.get('year'));
     setActiveTab(tabFromUrl);
     if (tabFromUrl === 'hot' || sectionFromUrl) {
-      setActiveHotSectionKey(
-        getInitialHotSection(
-          sectionFromUrl,
-          initialData?.initialHotSection ?? 'nowplaying'
-        )
-      );
+      setActiveHotSectionKey(getInitialHotSection(sectionFromUrl));
     }
     setSelectedYear(yearFromUrl);
-  }, [searchParams, initialData]);
+  }, [searchParams]);
 
-  // 票房 Tab 数据加载：优先内存/localStorage 当天缓存 -> 其次 D1 快速接口 -> 过期则静默刷新
-  useEffect(() => {
+  // 票房 Tab：绘制前同步读取 localStorage 秒显（零骨架屏）-> 非今日数据则静默拉 D1 更新
+  useIsomorphicLayoutEffect(() => {
     if (activeTab !== 'boxoffice') return;
 
     const controller = new AbortController();
@@ -461,10 +423,6 @@ export default function MoviesquarePageClient({
       }
     }
 
-    const cameFromSsrForThisKey =
-      initialData?.boxOfficeEntry?.cacheKey === cacheKey &&
-      initialData.boxOfficeEntry.updatedAt === localEntry?.updatedAt;
-
     const fetchBoxOffice = async () => {
       const hasFallbackData = Boolean(localEntry?.data);
       if (!hasFallbackData) {
@@ -473,23 +431,13 @@ export default function MoviesquarePageClient({
       setError(null);
 
       try {
-        // 如果 SSR 刚从 D1 读到的就是旧日期，则直接带 refresh=1 后台补抓；
-        // 否则先不带 refresh=1 读 D1（几十毫秒拿到今天凌晨定时抓好的数据）
-        const shouldForceRefresh = cameFromSsrForThisKey;
-        if (shouldForceRefresh) {
-          if (staleRefreshTriggeredRef.current.has(cacheKey)) {
-            return;
+        const response = await fetch(
+          `/api/moviesquare/data?key=${encodeURIComponent(cacheKey)}`,
+          {
+            signal: controller.signal,
+            cache: 'no-store',
           }
-          staleRefreshTriggeredRef.current.add(cacheKey);
-        }
-
-        const query = `/api/moviesquare/data?key=${encodeURIComponent(
-          cacheKey
-        )}${shouldForceRefresh ? '&refresh=1' : ''}`;
-        const response = await fetch(query, {
-          signal: controller.signal,
-          cache: 'no-store',
-        });
+        );
         const result =
           (await response.json()) as SingleDataApiResponse<MovieSquareDisplayResult>;
 
@@ -506,7 +454,6 @@ export default function MoviesquarePageClient({
         // 若 D1 返回的也不是今天的数据（例如定时任务当天漏跑），后台静默补抓一次
         const serverToday = result.today || today;
         if (
-          !shouldForceRefresh &&
           result.entry.dataDate !== serverToday &&
           !staleRefreshTriggeredRef.current.has(cacheKey)
         ) {
@@ -544,10 +491,10 @@ export default function MoviesquarePageClient({
     void fetchBoxOffice();
 
     return () => controller.abort();
-  }, [activeTab, selectedYear, initialData]);
+  }, [activeTab, selectedYear]);
 
-  // 热映 Tab 数据加载：优先内存/localStorage 当天缓存 -> 一次批量读 D1 -> 过期静默刷新
-  useEffect(() => {
+  // 热映 Tab：绘制前同步读取 localStorage 秒显 -> 非今日数据则一次批量拉 D1 静默更新
+  useIsomorphicLayoutEffect(() => {
     if (activeTab !== 'hot') return;
 
     const controller = new AbortController();
@@ -584,6 +531,7 @@ export default function MoviesquarePageClient({
           ...section,
           list: entry?.data ?? [],
           loading: !entry,
+          loaded: Boolean(entry),
           error: null,
         };
       })
@@ -608,7 +556,9 @@ export default function MoviesquarePageClient({
           (await response.json()) as MultiDataApiResponse<DoubanItem[]>;
 
         if (!response.ok || result.code !== 200 || !result.entries) {
-          throw new Error(result.message || `获取热映数据失败: ${response.status}`);
+          throw new Error(
+            result.message || `获取热映数据失败: ${response.status}`
+          );
         }
 
         const serverToday = result.today || today;
@@ -631,15 +581,17 @@ export default function MoviesquarePageClient({
                 ...section,
                 list: entry.data,
                 loading: false,
+                loaded: true,
                 error: null,
               };
             }
             if (section.list.length > 0) {
-              return { ...section, loading: false };
+              return { ...section, loading: false, loaded: true };
             }
             return {
               ...section,
               loading: false,
+              loaded: true,
               error: '获取数据失败',
             };
           })
@@ -672,6 +624,7 @@ export default function MoviesquarePageClient({
                     ...section,
                     list: entry.data,
                     loading: false,
+                    loaded: true,
                     error: null,
                   };
                 })
@@ -685,8 +638,8 @@ export default function MoviesquarePageClient({
         setHotSections((current) =>
           current.map((section) =>
             section.list.length > 0
-              ? { ...section, loading: false }
-              : { ...section, loading: false, error: message }
+              ? { ...section, loading: false, loaded: true }
+              : { ...section, loading: false, loaded: true, error: message }
           )
         );
       }
@@ -1080,11 +1033,11 @@ export default function MoviesquarePageClient({
             );
           })}
         </div>
-      ) : (
+      ) : section.loaded ? (
         <div className='px-5 py-12 text-center text-sm text-gray-500 dark:text-gray-400'>
           暂无数据
         </div>
-      )}
+      ) : null}
     </section>
   );
 
@@ -1658,11 +1611,11 @@ export default function MoviesquarePageClient({
                   </div>
                 ))}
               </div>
-            ) : (
+            ) : data ? (
               <div className='px-5 py-16 text-center text-sm text-gray-500 dark:text-gray-400'>
                 暂无票房数据
               </div>
-            )}
+            ) : null}
           </>
         )}
       </div>
