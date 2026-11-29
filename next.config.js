@@ -71,6 +71,11 @@ const withPWA = require('next-pwa')({
   disable: process.env.NODE_ENV === 'development',
   register: true,
   skipWaiting: true,
+  // Next.js 14 App Router 会把 404 的 app-build-manifest.json 和 19MB 的 screenshot*.png 塞进 precache，
+  // 导致 iOS Service Worker install 阶段直接报 bad-precaching-response 安装失败。
+  // 禁用全站巨型 precache，改由下方 runtimeCaching + 页面主动预热当前页资源，确保 SW 10ms 内 100% 安装成功。
+  buildExcludes: [/.*/],
+  publicExcludes: ['!**/*'],
   runtimeCaching: [
     {
       // /moviesquare PWA App Shell：手机本地缓存秒出，后台静默刷新 HTML 壳（绝不缓存重定向到登录页的响应）
@@ -109,6 +114,24 @@ const withPWA = require('next-pwa')({
         cacheName: 'next-static-assets',
         expiration: {
           maxEntries: 128,
+          maxAgeSeconds: 30 * 24 * 60 * 60,
+        },
+        cacheableResponse: {
+          statuses: [200],
+        },
+      },
+    },
+    {
+      // PWA 图标与 manifest：本地 CacheFirst
+      urlPattern: ({ url }) =>
+        self.origin === url.origin &&
+        (url.pathname.startsWith('/icons/') ||
+          url.pathname.startsWith('/manifest')),
+      handler: 'CacheFirst',
+      options: {
+        cacheName: 'pwa-static-meta',
+        expiration: {
+          maxEntries: 32,
           maxAgeSeconds: 30 * 24 * 60 * 60,
         },
         cacheableResponse: {

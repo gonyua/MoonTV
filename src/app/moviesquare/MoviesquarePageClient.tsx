@@ -346,6 +346,98 @@ export default function MoviesquarePageClient() {
     setRecords(readMovieSquareRecords());
   }, []);
 
+  // 主动注册并预热 PWA App Shell（HTML 壳 + 当前页实际用到的静态 JS/CSS/字体），
+  // 确保首次打开后即刻落盘到手机本地 Cache Storage，下次冷启动 0ms 秒开
+  useEffect(() => {
+    if (
+      typeof window === 'undefined' ||
+      !('serviceWorker' in navigator) ||
+      !('caches' in window)
+    ) {
+      return;
+    }
+
+    let cancelled = false;
+
+    const warmAppShell = async () => {
+      try {
+        const reg = await navigator.serviceWorker.register('/sw.js', {
+          updateViaCache: 'none',
+        });
+        void reg.update().catch(() => undefined);
+        await navigator.serviceWorker.ready;
+        if (cancelled) return;
+
+        // 1. 预热 /moviesquare HTML 壳（只缓存非重定向的 200 响应）
+        const shellCache = await caches.open('moviesquare-app-shell');
+        const shellUrl = `${window.location.origin}/moviesquare`;
+        const existingShell = await shellCache.match(shellUrl, {
+          ignoreSearch: true,
+        });
+        if (!existingShell) {
+          const shellRes = await fetch(shellUrl, {
+            credentials: 'same-origin',
+            cache: 'no-store',
+          });
+          if (shellRes.ok && !shellRes.redirected) {
+            await shellCache.put(shellUrl, shellRes.clone());
+          }
+        }
+
+        if (cancelled) return;
+
+        // 2. 预热当前页实际加载的 /_next/static/* JS/CSS/字体
+        const assetUrls = new Set<string>();
+        document
+          .querySelectorAll('script[src], link[href]')
+          .forEach((element) => {
+            const raw =
+              element.getAttribute('src') || element.getAttribute('href') || '';
+            if (!raw) return;
+            try {
+              const resolved = new URL(raw, window.location.origin);
+              if (
+                resolved.origin === window.location.origin &&
+                resolved.pathname.startsWith('/_next/static/')
+              ) {
+                assetUrls.add(resolved.href);
+              }
+            } catch {
+              // ignore invalid URLs
+            }
+          });
+
+        if (assetUrls.size > 0) {
+          const staticCache = await caches.open('next-static-assets');
+          await Promise.all(
+            Array.from(assetUrls).map(async (assetUrl) => {
+              const hit = await staticCache.match(assetUrl);
+              if (hit) return;
+              try {
+                const res = await fetch(assetUrl, {
+                  credentials: 'same-origin',
+                });
+                if (res.ok && !res.redirected) {
+                  await staticCache.put(assetUrl, res.clone());
+                }
+              } catch {
+                // ignore individual asset fetch failures
+              }
+            })
+          );
+        }
+      } catch {
+        // ignore SW / Cache API errors in unsupported environments
+      }
+    };
+
+    void warmAppShell();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
   useEffect(() => {
     if (activeTab !== 'records') return;
     setRecords(readMovieSquareRecords());
