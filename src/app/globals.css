@@ -42,6 +42,14 @@ html:not(.dark) body {
   background-attachment: fixed;
 }
 
+/* 暗黑模式下首屏水合前（next-themes 尚未给 html 挂 .dark）直接黑底，消除白屏闪烁 */
+@media (prefers-color-scheme: dark) {
+  html:not(.light),
+  html:not(.light) body {
+    background: #000000;
+  }
+}
+
 /* 自定义滚动条样式 */
 ::-webkit-scrollbar {
   width: 8px;

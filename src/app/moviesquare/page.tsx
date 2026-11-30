@@ -36,7 +36,7 @@ export default function MoviesquarePage() {
   return (
     <Suspense
       fallback={
-        <div className='min-h-screen bg-white dark:bg-black' aria-busy='true' />
+        <div className='min-h-screen bg-transparent' aria-busy='true' />
       }
     >
       <MoviesquarePageClient />
