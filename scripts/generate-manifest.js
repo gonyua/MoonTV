@@ -21,6 +21,34 @@ const writeManifest = (filePath, manifest) => {
   fs.writeFileSync(filePath, `${JSON.stringify(manifest, null, 2)}\n`);
 };
 
+// 生成图标列表
+const createIcons = (prefix) => [
+  {
+    src: `/icons/${prefix}192x192.png`,
+    sizes: '192x192',
+    type: 'image/png',
+    purpose: 'any',
+  },
+  {
+    src: `/icons/${prefix}256x256.png`,
+    sizes: '256x256',
+    type: 'image/png',
+    purpose: 'any',
+  },
+  {
+    src: `/icons/${prefix}384x384.png`,
+    sizes: '384x384',
+    type: 'image/png',
+    purpose: 'any',
+  },
+  {
+    src: `/icons/${prefix}512x512.png`,
+    sizes: '512x512',
+    type: 'image/png',
+    purpose: 'any',
+  },
+];
+
 // manifest.json 模板
 const createManifest = (startUrl) => ({
   name: siteName,
@@ -30,31 +58,10 @@ const createManifest = (startUrl) => ({
   id: startUrl,
   scope: '/',
   display: 'standalone',
-  background_color: '#000000',
+  background_color: '#f6f7f9',
   'apple-mobile-web-app-capable': 'yes',
-  'apple-mobile-web-app-status-bar-style': 'black',
-  icons: [
-    {
-      src: '/icons/icon-192x192.png',
-      sizes: '192x192',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/icon-256x256.png',
-      sizes: '256x256',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/icon-384x384.png',
-      sizes: '384x384',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/icon-512x512.png',
-      sizes: '512x512',
-      type: 'image/png',
-    },
-  ],
+  'apple-mobile-web-app-status-bar-style': 'default',
+  icons: createIcons('icon-'),
 });
 
 const navsManifest = {
@@ -63,6 +70,7 @@ const navsManifest = {
   short_name: 'navs',
   description: '导航聚合',
   scope: '/navs',
+  icons: createIcons('navs-icon-'),
 };
 
 const moviesquareManifest = {
@@ -73,31 +81,10 @@ const moviesquareManifest = {
   id: '/moviesquare',
   scope: '/moviesquare',
   display: 'standalone',
-  background_color: '#fff3dc',
+  background_color: '#f6f7f9',
   'apple-mobile-web-app-capable': 'yes',
-  'apple-mobile-web-app-status-bar-style': 'black',
-  icons: [
-    {
-      src: '/icons/moviesquare-icon-192x192.png',
-      sizes: '192x192',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/moviesquare-icon-256x256.png',
-      sizes: '256x256',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/moviesquare-icon-384x384.png',
-      sizes: '384x384',
-      type: 'image/png',
-    },
-    {
-      src: '/icons/moviesquare-icon-512x512.png',
-      sizes: '512x512',
-      type: 'image/png',
-    },
-  ],
+  'apple-mobile-web-app-status-bar-style': 'default',
+  icons: createIcons('moviesquare-icon-'),
 };
 
 try {

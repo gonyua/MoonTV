@@ -6,29 +6,33 @@
   "id": "/moviesquare",
   "scope": "/moviesquare",
   "display": "standalone",
-  "background_color": "#fff3dc",
+  "background_color": "#f6f7f9",
   "apple-mobile-web-app-capable": "yes",
-  "apple-mobile-web-app-status-bar-style": "black",
+  "apple-mobile-web-app-status-bar-style": "default",
   "icons": [
     {
       "src": "/icons/moviesquare-icon-192x192.png",
       "sizes": "192x192",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icons/moviesquare-icon-256x256.png",
       "sizes": "256x256",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icons/moviesquare-icon-384x384.png",
       "sizes": "384x384",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     },
     {
       "src": "/icons/moviesquare-icon-512x512.png",
       "sizes": "512x512",
-      "type": "image/png"
+      "type": "image/png",
+      "purpose": "any"
     }
   ]
 }

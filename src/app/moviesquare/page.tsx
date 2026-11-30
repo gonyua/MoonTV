@@ -1,25 +1,29 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
+
+import { getAppleStartupImages } from '@/lib/pwa';
 
 import MoviesquarePageClient from './MoviesquarePageClient';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: '电影票房榜 - moviesquare',
   manifest: '/manifest-moviesquare.json',
   appleWebApp: {
     capable: true,
     title: 'moviesquare',
-    statusBarStyle: 'black',
+    statusBarStyle: 'default',
+    startupImage: getAppleStartupImages('moviesquare'),
   },
   icons: {
     apple: [
       {
-        url: '/icons/moviesquare-icon-192x192.png',
-        sizes: '192x192',
+        url: '/icons/moviesquare-apple-touch-icon.png',
+        sizes: '180x180',
         type: 'image/png',
       },
       {
-        url: '/icons/moviesquare-icon-256x256.png',
-        sizes: '256x256',
+        url: '/icons/moviesquare-icon-192x192.png',
+        sizes: '192x192',
         type: 'image/png',
       },
     ],

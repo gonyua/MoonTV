@@ -1,14 +1,18 @@
+import type { Metadata } from 'next';
 import { Suspense } from 'react';
+
+import { getAppleStartupImages } from '@/lib/pwa';
 
 import NavsPageClient from './NavsPageClient';
 
-export const metadata = {
+export const metadata: Metadata = {
   title: '导航 - navs',
   manifest: '/manifest-navs.json',
   appleWebApp: {
     capable: true,
     title: 'navs',
-    statusBarStyle: 'black',
+    statusBarStyle: 'default',
+    startupImage: getAppleStartupImages('navs'),
   },
   icons: {
     icon: [
@@ -30,13 +34,13 @@ export const metadata = {
     shortcut: '/icons/navs-icon.svg',
     apple: [
       {
-        url: '/icons/navs-icon-192x192.png',
-        sizes: '192x192',
+        url: '/icons/navs-apple-touch-icon.png',
+        sizes: '180x180',
         type: 'image/png',
       },
       {
-        url: '/icons/navs-icon-256x256.png',
-        sizes: '256x256',
+        url: '/icons/navs-icon-192x192.png',
+        sizes: '192x192',
         type: 'image/png',
       },
     ],

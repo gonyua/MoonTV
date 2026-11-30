@@ -7,6 +7,7 @@ import 'sweetalert2/dist/sweetalert2.min.css';
 import './globals.css';
 
 import { getConfig } from '@/lib/config';
+import { getAppleStartupImages } from '@/lib/pwa';
 import RuntimeConfig from '@/lib/runtime';
 
 import { GlobalErrorIndicator } from '@/components/GlobalErrorIndicator';
@@ -35,18 +36,19 @@ export async function generateMetadata(): Promise<Metadata> {
     appleWebApp: {
       capable: true,
       title: siteName,
-      statusBarStyle: 'black',
+      statusBarStyle: 'default',
+      startupImage: getAppleStartupImages('moontv'),
     },
     icons: {
       apple: [
         {
-          url: '/icons/icon-192x192.png',
-          sizes: '192x192',
+          url: '/icons/apple-touch-icon.png',
+          sizes: '180x180',
           type: 'image/png',
         },
         {
-          url: '/icons/icon-256x256.png',
-          sizes: '256x256',
+          url: '/icons/icon-192x192.png',
+          sizes: '192x192',
           type: 'image/png',
         },
       ],
@@ -55,7 +57,10 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export const viewport: Viewport = {
-  themeColor: '#000000',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
   viewportFit: 'cover',
 };
 

@@ -122,16 +122,16 @@ const withPWA = require('next-pwa')({
       },
     },
     {
-      // PWA 图标与 manifest：本地 CacheFirst
+      // PWA 图标、启动图与 manifest：本地 CacheFirst
       urlPattern: ({ url }) =>
         self.origin === url.origin &&
         (url.pathname.startsWith('/icons/') ||
           url.pathname.startsWith('/manifest')),
       handler: 'CacheFirst',
       options: {
-        cacheName: 'pwa-static-meta',
+        cacheName: 'pwa-static-meta-v2',
         expiration: {
-          maxEntries: 32,
+          maxEntries: 64,
           maxAgeSeconds: 30 * 24 * 60 * 60,
         },
         cacheableResponse: {
