@@ -58,7 +58,7 @@ const createManifest = (startUrl) => ({
   id: startUrl,
   scope: '/',
   display: 'standalone',
-  background_color: '#f6f7f9',
+  background_color: '#1e1713',
   'apple-mobile-web-app-capable': 'yes',
   'apple-mobile-web-app-status-bar-style': 'default',
   icons: createIcons('icon-'),
@@ -70,6 +70,7 @@ const navsManifest = {
   short_name: 'navs',
   description: '导航聚合',
   scope: '/navs',
+  background_color: '#101d27',
   icons: createIcons('navs-icon-'),
 };
 
@@ -81,7 +82,7 @@ const moviesquareManifest = {
   id: '/moviesquare',
   scope: '/moviesquare',
   display: 'standalone',
-  background_color: '#f6f7f9',
+  background_color: '#221316',
   'apple-mobile-web-app-capable': 'yes',
   'apple-mobile-web-app-status-bar-style': 'default',
   icons: createIcons('moviesquare-icon-'),

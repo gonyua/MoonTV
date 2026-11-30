@@ -6,7 +6,7 @@
   "id": "/navs",
   "scope": "/navs",
   "display": "standalone",
-  "background_color": "#f6f7f9",
+  "background_color": "#101d27",
   "apple-mobile-web-app-capable": "yes",
   "apple-mobile-web-app-status-bar-style": "default",
   "icons": [

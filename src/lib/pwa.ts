@@ -75,18 +75,9 @@ const IPHONE_SPLASH_SPECS = [
 ] as const;
 
 export function getAppleStartupImages(app: PwaAppKey): AppleStartupImage[] {
-  // iOS WebKit 解析 apple-touch-startup-image 的媒体查询非常严格：
-  // 1) 默认亮色声明在前（不带 screen and / prefers-color-scheme: light，与 stocksquare 一致）
-  // 2) 暗黑模式声明在后，且 (prefers-color-scheme: dark) 必须放在最前面
-  const lightImages = IPHONE_SPLASH_SPECS.map(({ width, height, media }) => ({
-    url: `/icons/splash/${app}-${width}x${height}.png`,
+  // 单套深邃微光品牌底色开屏图（适配深色与浅色模式，规避 iOS WebClip 锁定单图问题）
+  return IPHONE_SPLASH_SPECS.map(({ width, height, media }) => ({
+    url: `/icons/splash/${app}-${width}x${height}.png?v=2`,
     media,
   }));
-
-  const darkImages = IPHONE_SPLASH_SPECS.map(({ width, height, media }) => ({
-    url: `/icons/splash/${app}-dark-${width}x${height}.png`,
-    media: `(prefers-color-scheme: dark) and ${media}`,
-  }));
-
-  return [...lightImages, ...darkImages];
 }

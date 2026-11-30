@@ -6,7 +6,7 @@
   "id": "/moviesquare",
   "scope": "/moviesquare",
   "display": "standalone",
-  "background_color": "#f6f7f9",
+  "background_color": "#221316",
   "apple-mobile-web-app-capable": "yes",
   "apple-mobile-web-app-status-bar-style": "default",
   "icons": [
