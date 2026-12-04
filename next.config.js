@@ -129,7 +129,7 @@ const withPWA = require('next-pwa')({
           url.pathname.startsWith('/manifest')),
       handler: 'CacheFirst',
       options: {
-        cacheName: 'pwa-static-meta-v3',
+        cacheName: 'pwa-static-meta-v4',
         expiration: {
           maxEntries: 64,
           maxAgeSeconds: 30 * 24 * 60 * 60,

@@ -77,7 +77,7 @@ const IPHONE_SPLASH_SPECS = [
 export function getAppleStartupImages(app: PwaAppKey): AppleStartupImage[] {
   // 单套深邃微光品牌底色开屏图（适配深色与浅色模式，规避 iOS WebClip 锁定单图问题）
   return IPHONE_SPLASH_SPECS.map(({ width, height, media }) => ({
-    url: `/icons/splash/${app}-${width}x${height}.png?v=2`,
+    url: `/icons/splash/${app}-${width}x${height}.png?v=3`,
     media,
   }));
 }
